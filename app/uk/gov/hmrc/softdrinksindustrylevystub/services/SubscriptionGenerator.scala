@@ -28,6 +28,12 @@ object SubscriptionGenerator {
 
   lazy val store: PersistentGen[String, Option[Subscription]] = genSubscription.rarely.asMutable[String]
 
+  def firstPendingPeriodStart(asOf: LocalDate, completedPeriods: Int): LocalDate = {
+    require(completedPeriods > 0)
+    val quarterStartMonth = ((asOf.getMonthValue - 1) / 3) * 3 + 1
+    LocalDate.of(asOf.getYear, quarterStartMonth, 1).minusMonths(completedPeriods.toLong * 3)
+  }
+
   def genSubscription: Gen[Subscription] =
     for {
       utr           <- SdilNumberTransformer.tolerantUtr.gen
@@ -35,7 +41,7 @@ object SubscriptionGenerator {
       orgType       <- Gen.oneOf("1", "2", "3", "4", "5").almostAlways
       address       <- addressGen
       activity      <- internalActivityGen
-      liabilityDate <- Gen.date(LocalDate.now.minusYears(1), LocalDate.now().minusMonths(6))
+      liabilityDate <- Gen.const(firstPendingPeriodStart(LocalDate.now(), 6))
       productionSites <- if (activity.isLarge || activity.isContractPacker)
                            Gen
                              .choose(1, 10)

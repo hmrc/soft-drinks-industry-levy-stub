@@ -73,4 +73,30 @@ class StoreSpec extends AnyFlatSpec {
     subscription.liabilityDate shouldBe LocalDate.of(2018, 1, 1)
   }
 
+  it should "keep six completed return periods available across year and quarter boundaries" in {
+    SubscriptionGenerator.firstPendingPeriodStart(LocalDate.of(2026, 12, 31), 6) shouldBe LocalDate.of(2025, 4, 1)
+    SubscriptionGenerator.firstPendingPeriodStart(LocalDate.of(2027, 1, 1), 6) shouldBe LocalDate.of(2025, 7, 1)
+    SubscriptionGenerator.firstPendingPeriodStart(LocalDate.of(2027, 4, 1), 6) shouldBe LocalDate.of(2025, 10, 1)
+  }
+
+  it should "keep the deregistered fixture in the most recently completed return period" in {
+    SubscriptionGenerator.firstPendingPeriodStart(LocalDate.of(2026, 12, 31), 1) shouldBe LocalDate.of(2026, 7, 1)
+    SubscriptionGenerator.firstPendingPeriodStart(LocalDate.of(2027, 1, 1), 1) shouldBe LocalDate.of(2026, 10, 1)
+  }
+
+  it should "apply the rolling liability date to generated return fixtures" in {
+    Store.clear()
+    val today = LocalDate.now()
+    Store.fromUtr("0000000331").get.liabilityDate shouldBe SubscriptionGenerator.firstPendingPeriodStart(today, 6)
+  }
+
+  it should "apply one completed period to deregistered return fixtures" in {
+    Store.clear()
+    val today = LocalDate.now()
+    val subscription = Store.fromUtr("0000000316").get
+
+    subscription.liabilityDate shouldBe SubscriptionGenerator.firstPendingPeriodStart(today, 1)
+    subscription.deregDate shouldBe Some(today.minusMonths(3))
+  }
+
 }

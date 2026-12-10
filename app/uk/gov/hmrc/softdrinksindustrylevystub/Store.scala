@@ -62,8 +62,14 @@ object Store {
       case (_, '4')   => generate(_.activity.isContractPacker)
       case (_, '5')   => generate(_.activity.isVoluntaryRegistration)
       case (_, '6') =>
+        val today = LocalDate.now()
         generate(_ => true)
-          .map(_.copy(deregDate = Some(LocalDate.now().minusMonths(3)), liabilityDate = LocalDate.now().minusMonths(3)))
+          .map(
+            _.copy(
+              deregDate = Some(today.minusMonths(3)),
+              liabilityDate = SubscriptionGenerator.firstPendingPeriodStart(today, 1)
+            )
+          )
       case _ => genSubscription.seeded(sdil)
     }
 
